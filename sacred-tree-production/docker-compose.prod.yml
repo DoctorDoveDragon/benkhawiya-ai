@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      - DOMAIN=sacredtreeofthephoenix.org
+      - ENVIRONMENT=production
+      - DATABASE_URL=postgresql://benkhawiya:${DB_PASSWORD}@db:5432/sacredtree
+      - REDIS_URL=redis://redis:6379
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api.rule=Host(`api.sacredtreeofthephoenix.org`)"
+      - "traefik.http.routers.api.tls=true"
+
+  frontend:
+    build: ./frontend
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.web.rule=Host(`sacredtreeofthephoenix.org`)"
+      - "traefik.http.routers.web.tls=true"
+
+  traefik:
+    image: traefik:v2.9
+    command:
+      - "--api.dashboard=true"
+      - "--providers.docker=true"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.leresolver.acme.tlschallenge=true"
+      - "--certificatesresolvers.leresolver.acme.email=admin@sacredtreeofthephoenix.org"
+      - "--certificatesresolvers.leresolver.acme.storage=/acme.json"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "./acme.json:/acme.json"
